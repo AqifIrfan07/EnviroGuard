@@ -1,0 +1,6 @@
+## Downloaded automatically by the ESP-IDF Component Manager on the first build
+dependencies:
+  idf: ">=5.3"
+  espressif/esp_rainmaker: ">=1.16.0"       # RainMaker agent (1.16+ supports ESP-IDF v6)
+  espressif/rmaker_app_network: "*"         # Wi-Fi + BLE provisioning helper
+  espressif/rmaker_app_insights: "*"        # ESP Insights dashboard helper

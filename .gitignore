@@ -1,0 +1,7 @@
+# ESP-IDF build output and generated files
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+.vscode/c_cpp_properties.json
