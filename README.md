@@ -1,5 +1,9 @@
 # EnviroGuard – Smart Environmental Data Logger
 
+**Project report website:** https://aqifirfan07.github.io/EnviroGuard/
+
+**Demo video:** https://youtu.be/0HgtxOrCD98
+
 **EGB 4143 Real-Time Embedded Systems – Project (Sept 2026)**
 ESP32-C3 · ESP-IDF · FreeRTOS · ESP RainMaker · ESP Insights · Google Assistant / Alexa · OTA
 
