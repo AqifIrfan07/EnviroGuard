@@ -86,7 +86,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{tex
  <div class="band"><div class="wrap">
   <h2>Introduction</h2>
   <p>EnviroGuard is a smart environmental data logger built on the Seeed Studio XIAO ESP32-C3 with ESP-IDF and FreeRTOS. A DHT11 sensor measures the room every two seconds; the readings are shown on a 0.91" OLED and sent to the ESP RainMaker cloud, where the owner can watch them live from the phone app.</p>
-  <p>When the temperature or humidity goes past a limit set in the app, the node sends a push notification and sounds an alarm. A fan, a light and the alarm can be switched from the app, from Google Assistant or Alexa, or with a push button. The firmware also supports ESP Insights diagnostics, over-the-air updates, a physical Wi-Fi reset button and automatic recovery after a power or Wi-Fi outage.</p>
+  <p>When the temperature or humidity goes past a limit set in the app, the node sends a push notification and sounds an alarm. A fan, a light and the alarm can be switched from the app, from Google Assistant or Alexa, or with a push button. The firmware also supports ESP Insights diagnostics, over-the-air updates and automatic recovery after a power or Wi-Fi outage.</p>
   <h3>Problem statement</h3>
   <p>Heat and damp damage stored goods, electronics and health, but they build up quietly. Checking a thermometer by hand is easy to forget and impossible when away, and a basic thermometer cannot warn anyone or act on its own. A low-cost, connected monitor that alerts the owner and keeps working through network outages is needed.</p>
   <h3>Objectives</h3>
@@ -164,7 +164,7 @@ g_state (guarded by g_state_mutex) → display_task → OLED</code></pre>
   <details><summary>Voice assistants</summary><p>Fan, Light and Alarm use RainMaker's standard device types, so after linking the ESP RainMaker skill in Alexa or Google Home, "turn on the fan" works. Voice commands arrive as parameter writes and go through the same control queue as the app. Tested with Google: ESP RainMaker was linked under Works with Google in the Google Home app, and commands were spoken to Gemini on the iPhone, because the microphone in the Google search app only searches the web.</p></details>
   <details><summary>ESP Insights</summary><p>Insights shares the RainMaker MQTT connection and reports logs, warnings, reboots, free heap and Wi-Fi signal strength to the Insights dashboard. During testing the dashboard showed the node as EnviroGuard v1.0.1 with zero crashes, a power-on reboot at the power-cut test, reboot markers at the OTA update, and Wi-Fi RSSI between −10 and −60 dB, with the connect status dropping to 0 and returning to 1 at each restart.</p></details>
   <details><summary>OTA updates</summary><p>Images are uploaded to the RainMaker dashboard and pushed to the node. Two OTA slots with bootloader rollback keep a bad image from leaving the board unusable. Tested by building version 1.0.1, adding it under Firmware Images (version and model are read from the image) and starting an OTA job; the board rebooted into "Running firmware version 1.0.1" and reconnected.</p></details>
-  <details><summary>Wi-Fi reset and automatic recovery</summary><p>SW1: short press reconnects, hold 3 s resets Wi-Fi (new QR code), hold 10 s factory resets. Wi-Fi, IP and MQTT events set bits in an event group; the connectivity task retries with back-off from 2 s to 60 s while every other task keeps running.</p></details>
+  <details><summary>Automatic Wi-Fi recovery</summary><p>Wi-Fi, IP and MQTT events set bits in an event group; the connectivity task retries with back-off from 2 s to 60 s while every other task keeps running.</p></details>
   <h3>Key code</h3>
   <div class="code"><button data-copy>Copy</button><pre><code>/* RainMaker write callback: never touches hardware, only queues a command */
 control_cmd_t cmd = { .value = val.val.b, .source = source_of(ctx) };
@@ -277,7 +277,7 @@ const P=[
  ['OLED SCL','D5',7,'I²C clock','#1f7aff','R',100,'I²C clock to the OLED.'],
  ['SW2 control','D6',21,'to GND, internal pull-up','#64748b','R',180,'Short press toggles the fan; hold 1.5 s mutes the alarm.'],
  ['Passive buzzer','D7',20,'(+) pin, (−) to GND','#8b5cf6','R',140,'Driven by the LEDC PWM peripheral at 2.7 kHz.'],
- ['SW1 network','D10',10,'to GND, internal pull-up','#64748b','L',260,'Short press reconnects; hold 3 s Wi-Fi reset; hold 10 s factory reset.']];
+ ['SW1 network','D10',10,'to GND, internal pull-up','#64748b','L',260,'Network button: a short press reconnects Wi-Fi and the cloud.']];
 $('sch').innerHTML='<rect x="160" y="30" width="120" height="260" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2"/><text x="196" y="218" style="font-weight:800">XIAO</text><text x="186" y="236">ESP32-C3</text>'+
  P.map((p,i)=>{const L=p[5]==='L',y=p[6];return`<path class="w" data-i="${i}" stroke="${p[4]}" d="M${L?160:280} ${y}H${L?100:340}"/><text x="${L?166:244}" y="${y+4}">${p[1]}</text><text x="${L?8:346}" y="${y+4}">${p[0].replace(/ \(.*/,'')}</text>`}).join('');
 $('pinrows').innerHTML=P.map((p,i)=>`<tr data-i="${i}" tabindex="0"><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join('');
@@ -293,12 +293,12 @@ const SP=[
  ['0.91" OLED',[['Controller','SSD1306'],['Resolution','128 × 32, 4 text lines'],['Interface','I²C at 0x3C'],['Shows','Readings, network, outputs, alerts']]],
  ['Passive buzzer',[['Drive','LEDC PWM square wave'],['Tone','2.7 kHz'],['Pattern','250 ms on / 250 ms off']]],
  ['LEDs',[['Green','Fan output'],['Yellow','Light output'],['Red','Alarm indicator'],['Resistor','330 Ω each']]],
- ['Push buttons',[['SW1','Wi-Fi reset / re-handshake'],['SW2','Fan toggle / alarm mute'],['Wiring','To GND, internal pull-up'],['Debounce','50 ms in software']]]];
+ ['Push buttons',[['SW1','Network reconnect'],['SW2','Fan toggle / alarm mute'],['Wiring','To GND, internal pull-up'],['Debounce','50 ms in software']]]];
 $('specs').innerHTML=SP.map(s=>`<div class="spec"><h3>${s[0]}</h3><dl>${s[1].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`).join('');
 
 /* ---------- tasks ---------- */
 const T=[
- ['button_task',7,'GPIO interrupt → task notification','Debounces SW1 and SW2 and measures hold time; raises Wi-Fi reset, factory reset or mute requests.'],
+ ['button_task',7,'GPIO interrupt → task notification','Debounces SW1 and SW2 and measures hold time; raises reconnect or mute requests.'],
  ['alert_task',6,'Alert queue (5 items)','Compares each reading with the app limits using hysteresis, raises push notifications and sets the alarm event bits.'],
  ['control_task',6,'Control queue (8 items)','Carries out commands from the app, voice assistants, schedules and SW2, then reports the new state back to the cloud.'],
  ['sensor_task',5,'2 s software timer → notification','Reads the DHT11 and publishes each sample to the cloud mailbox and the alert queue.'],
@@ -322,8 +322,7 @@ const X=[
  ['ESP Insights','Open the Insights dashboard','Node "EnviroGuard v1.0.1" listed; reboot events with reasons; Wi-Fi RSSI −10 to −60 dB; 0 crashes',1],
  ['Voice control','Link ESP RainMaker in Google Home, then ask Gemini "turn on the fan"','Google Assistant switched the fan (green LED) and light on and off; app updated',1],
  ['OTA','Build v1.0.1, upload to the RainMaker dashboard, start an OTA job','Board downloaded the image, rebooted and logged "Running firmware version 1.0.1"',1],
- ['Power-cut recovery','Unplug and replug the USB','Board rebooted, rejoined the hotspot and cloud with no QR code; Insights logged a power-on reboot',1],
- ['Wi-Fi reset','Hold SW1 for 3 s','Provisioning QR code returns (to be recorded)',0]];
+ ['Power-cut recovery','Unplug and replug the USB','Board rebooted, rejoined the hotspot and cloud with no QR code; Insights logged a power-on reboot',1]];
 let done={};X.forEach((x,i)=>{if(x[3])done[i]=true});try{const v=localStorage.getItem('eg-tests2');if(v)done=JSON.parse(v)}catch(e){}
 function tests(){$('tests').innerHTML=X.map((x,i)=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td><button data-i="${i}" aria-pressed="${!!done[i]}">${done[i]?'Passed':'Mark pass'}</button></td></tr>`).join('');
  const n=X.filter((x,i)=>done[i]).length;$('score').textContent=n+' of '+X.length+' passed.';$('barf').style.width=(n/X.length*100)+'%';
