@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnviroGuard Project Report</title>
+<meta name="claude:search" content="Interactive multi-page project website for EnviroGuard, an ESP32-C3 smart environmental monitor built with ESP-IDF, FreeRTOS and ESP RainMaker. Visitors switch between Home, Hardware Design, Specifications, Firmware, Outcomes and About tabs, play with a live device simulator, click pins and tasks to learn how they work, and tick off test results. Styled like a thermal instrument with warm and cool readouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: proud student showcase, clear and exact like a product page for a lab project
+   IDEA: a thermal instrument; warm red for heat, cool blue for humidity, the device itself as hero
+   PICTURE: a working EnviroGuard simulator: OLED, LEDs, phone alert, driven by sliders
+   COLOUR+TYPE: white / deep #0f1a24 night, heat #ff5a3c, humid #1f7aff, ok #10b981; Sora 800 + Sora
+   LAYOUT: Google-Sites-like top tabs; each tab a page of bands, routed on the hash */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a24);--ink:light-dark(#121a22,#e8eef4);--mute:light-dark(#5b6672,#93a1af);--line:light-dark(#e4e8ec,#24313d);--card:light-dark(#f4f6f8,#16232f);--heat:#ff5a3c;--hum:#1f7aff;--ok:#10b981;--dev:#0f1a24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sora,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .5em}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px;margin:1.4em 0 .4em}
+p,li{max-width:70ch}a{color:var(--hum)}.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}.alt{background:var(--card)}
+pre,.scroll{overflow-x:auto}code,pre{font:13.5px/1.55 "JetBrains Mono",monospace}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--mute)}
+.note{color:var(--mute);font-size:14px}button{font:600 15px Sora,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--hum);outline-offset:2px}
+.page{display:none}.page.on{display:block;animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;flex:none}
+.tabs{display:flex;gap:4px;white-space:nowrap}.tabs a{padding:10px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;flex:none}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--card)}
+@media(max-width:900px){.top{position:static}.top .wrap{flex-wrap:wrap;gap:6px}.tabs{width:100%}}
+</style>
+<header class="top"><div class="wrap">
+ <a class="logo" href="#home"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 1 28 6v10c0 8-6 14-13 17C8 30 2 24 2 16V6z" fill="var(--dev)" stroke="var(--heat)" stroke-width="2"/><rect x="13" y="8" width="4" height="13" rx="2" fill="#fff"/><circle cx="15" cy="23" r="4" fill="var(--heat)"/></svg>EnviroGuard</a>
+ <nav class="tabs scroll" aria-label="Pages">
+  <a href="#home">Home</a><a href="#hardware-design">Hardware Design</a><a href="#hardware-specs">Hardware Specifications</a><a href="#firmware">Firmware</a><a href="#outcomes">Project Outcomes</a><a href="#about">About</a>
+ </nav>
+</div></header>
+
+<main>
+<!-- ================= HOME ================= -->
+<style>
+.hero{background:var(--dev);color:#e8eef4}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(36px,5vw,52px)}.hero p{color:#b8c6d3;font-size:18px}
+.dev{background:#16232f;border-radius:20px;padding:20px;display:grid;gap:16px;box-shadow:0 20px 50px #0007}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.oled{background:#000;border:6px solid #2a3947;border-radius:8px;padding:10px 12px;font:600 15px/1.45 "JetBrains Mono",monospace;color:#8fd3ff;min-height:118px;white-space:pre}
+.leds,.ledlab{display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-items:center}.led{width:26px;height:26px;border-radius:50%;background:#2a3947;transition:.2s}.led.g.on{background:#22c55e;box-shadow:0 0 16px #22c55e}.led.y.on{background:#facc15;box-shadow:0 0 16px #facc15}.led.r.on{background:#ef4444;box-shadow:0 0 18px #ef4444;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
+.ledlab{font-size:13px;color:#93a1af;margin-top:4px}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}.ctl label{font-size:13px;color:#b8c6d3;display:grid;gap:4px}
+.ctl output{font:600 15px "JetBrains Mono",monospace;color:#fff}input[type=range]{width:100%;accent-color:var(--heat);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.dev button{background:#21303d;color:#e8eef4;border-color:#2f4252}.dev button[aria-pressed=true]{background:var(--hum);border-color:var(--hum)}
+.toast{background:#fff;color:#121a22;border-radius:14px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;min-height:52px;opacity:.35;transition:.3s}.toast.show{opacity:1}.toast b{display:block}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
+@media(max-width:480px){.board{grid-template-columns:1fr}.ctl{grid-template-columns:1fr}.oled{font-size:13px}}
+</style>
+<section class="page" id="home">
+ <div class="band hero"><div class="wrap">
+  <div>
+   <h1>A smart environmental guard for any room</h1>
+   <p>EnviroGuard watches temperature and humidity, warns you on your phone the moment a limit is crossed, and lets you switch the fan, light and alarm from the app, by voice or with a button.</p>
+   <p style="font-size:15px">Try the simulator: drag the temperature past the limit, then cut the Wi-Fi.</p>
+  </div>
+  <div class="dev" aria-label="EnviroGuard simulator">
+   <div class="board"><div class="oled" id="oled" aria-live="polite"></div>
+    <div><div class="leds"><i class="led g" id="lg"></i><i class="led y" id="ly"></i><i class="led r" id="lr"></i></div><div class="ledlab"><span>Fan</span><span>Light</span><span>Alarm</span></div></div></div>
+   <div class="ctl">
+    <label>Room temperature <output id="tv"></output><input type="range" id="t" min="15" max="45" step="0.1" value="27"></label>
+    <label>Room humidity <output id="hv"></output><input type="range" id="h" min="20" max="95" step="1" value="55"></label>
+    <label>High temp limit (app slider) <output id="tlv"></output><input type="range" id="tl" min="20" max="45" step="1" value="32"></label>
+    <label>High humidity limit <output id="hlv"></output><input type="range" id="hl" min="40" max="95" step="1" value="85"></label>
+   </div>
+   <div class="btns"><button id="bf" aria-pressed="false">Fan</button><button id="bl" aria-pressed="false">Light</button><button id="bm">Mute alarm</button><button id="bw" aria-pressed="true">Wi-Fi on</button></div>
+   <div class="toast" id="toast"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#e7352b"/><path d="M14 7v9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="21" r="2" fill="#fff"/></svg><div><b>ESP RainMaker</b><span id="tmsg">No alerts</span></div></div>
+  </div>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <h2>Introduction</h2>
+  <p>EnviroGuard is a smart environmental data logger built on the Seeed Studio XIAO ESP32-C3 with ESP-IDF and FreeRTOS. A DHT11 sensor measures the room every two seconds; the readings are shown on a 0.91" OLED and sent to the ESP RainMaker cloud, where the owner can watch them live from the phone app.</p>
+  <p>When the temperature or humidity goes past a limit set in the app, the node sends a push notification and sounds an alarm. A fan, a light and the alarm can be switched from the app, from Google Assistant or Alexa, or with a push button. The firmware also supports ESP Insights diagnostics, over-the-air updates, a physical Wi-Fi reset button and automatic recovery after a power or Wi-Fi outage.</p>
+  <h3>Problem statement</h3>
+  <p>Heat and damp damage stored goods, electronics and health, but they build up quietly. Checking a thermometer by hand is easy to forget and impossible when away, and a basic thermometer cannot warn anyone or act on its own. A low-cost, connected monitor that alerts the owner and keeps working through network outages is needed.</p>
+  <h3>Objectives</h3>
+  <ul>
+   <li><b>Monitor continuously:</b> measure temperature and humidity every 2 s and show them locally and in the cloud.</li>
+   <li><b>Alert in real time:</b> push notifications and an audible alarm when user-set limits are crossed.</li>
+   <li><b>Control remotely:</b> switch a fan, light and alarm from the app, by voice or with buttons.</li>
+   <li><b>Stay reliable:</b> recover from Wi-Fi and power loss automatically, without blocking local functions.</li>
+   <li><b>Maintain remotely:</b> diagnose with ESP Insights and update firmware over the air.</li>
+  </ul>
+ </div></div>
+</section>
+
+<!-- ================= HARDWARE DESIGN ================= -->
+<style>
+.hw{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(20px,4vw,48px);align-items:start}
+.pins tr{cursor:pointer}.pins tr.sel td{background:color-mix(in srgb,var(--hum) 14%,transparent)}
+.sch text{font:12.5px Sora,sans-serif;fill:var(--ink)}.sch .w{stroke-width:3;fill:none;transition:.2s;opacity:.35}.sch .w.sel{opacity:1;stroke-width:5}
+.info{background:var(--card);border-radius:12px;padding:14px 16px;margin-top:10px;min-height:76px}
+.blk{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}.blk span{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}.blk i{color:var(--mute);font-style:normal}
+@media(max-width:860px){.hw{grid-template-columns:1fr}}
+</style>
+<section class="page" id="hardware-design">
+ <div class="band"><div class="wrap">
+  <h2>Hardware design</h2>
+  <p>Everything runs from one XIAO ESP32-C3 on a breadboard, powered by USB-C, using only parts from Practical Tasks 1 and 2.</p>
+  <h3>Block diagram</h3>
+  <div class="blk"><span>DHT11</span><i>→</i><span>XIAO ESP32-C3</span><i>→</i><span>OLED · LEDs · buzzer</span></div>
+  <div class="blk"><span>SW1 · SW2</span><i>→</i><span>XIAO ESP32-C3</span><i>⇄ Wi-Fi ⇄</i><span>ESP RainMaker cloud</span><i>⇄</i><span>App · Alexa · Google · Insights</span></div>
+  <h3>Wiring: tap a row to trace it</h3>
+  <div class="hw">
+   <div class="scroll"><table class="pins stack"><thead><tr><th>Part</th><th>Pin</th><th>GPIO</th><th>Connection</th></tr></thead><tbody id="pinrows"></tbody></table></div>
+   <div><svg class="sch" id="sch" viewBox="0 0 440 330" role="img" aria-label="Wiring diagram of the XIAO ESP32-C3"></svg><div class="info" id="pininfo" aria-live="polite"></div></div>
+  </div>
+  <p class="note">D8 and D9 are boot strapping pins and stay free; GPIO18 and GPIO19 are the USB data lines.</p>
+ </div></div>
+</section>
+
+<!-- ================= HARDWARE SPECS ================= -->
+<style>.specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.spec{background:var(--card);border-radius:14px;padding:18px}.spec h3{margin-top:0}.spec dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}.spec dt{color:var(--mute)}.spec dd{margin:0}</style>
+<section class="page" id="hardware-specs">
+ <div class="band"><div class="wrap">
+  <h2>Hardware specifications</h2>
+  <div class="specs" id="specs"></div>
+ </div></div>
+</section>
+
+<!-- ================= FIRMWARE ================= -->
+<style>
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.tasks button{text-align:left;height:auto;padding:12px 14px;display:grid;gap:2px}.tasks button small{color:var(--mute);font-weight:400}.tasks button[aria-pressed=true]{border-color:var(--hum);background:color-mix(in srgb,var(--hum) 10%,var(--bg))}
+.code{position:relative;background:var(--card);border-radius:12px;padding:14px 16px;margin:10px 0}.code button{position:absolute;top:8px;right:8px;min-height:34px;font-size:13px;padding:0 10px}
+details{border-bottom:1px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="page" id="firmware">
+ <div class="band"><div class="wrap">
+  <h2>Firmware: nine FreeRTOS tasks, no busy waiting</h2>
+  <p>Written in C with ESP-IDF v6.1. Each job is its own task that sleeps until an RTOS object wakes it, so a slow cloud never delays sensing or alarms. Tap a task to see how it works.</p>
+  <div class="tasks" id="tasks"></div>
+  <div class="info" id="taskinfo" aria-live="polite"></div>
+  <h3>How the tasks talk</h3>
+  <pre class="code"><code>DHT11 → sensor_task ─xQueueOverwrite→ [mailbox] → cloud_task → RainMaker (MQTT)
+             └─xQueueSend→ [alert queue] → alert_task → push notification
+                                              └→ event bits → buzzer_task, red LED
+App / Alexa / Google / schedules → write callback → [control queue] → control_task → LEDs
+Wi-Fi, IP, MQTT events + SW1 → network event group → connectivity_task
+g_state (guarded by g_state_mutex) → display_task → OLED</code></pre>
+ </div></div>
+ <div class="band alt"><div class="wrap">
+  <h2>RainMaker integration</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Device</th><th>Type</th><th>Parameters</th></tr></thead><tbody>
+   <tr><td>Climate Sensor</td><td>temperature-sensor</td><td>Temperature, Humidity, Status, High Temp Limit, High Humidity Limit, Alerts</td></tr>
+   <tr><td>Fan</td><td>fan</td><td>Power</td></tr><tr><td>Light</td><td>lightbulb</td><td>Power</td></tr><tr><td>Alarm</td><td>switch</td><td>Power</td></tr>
+  </tbody></table></div>
+  <details open><summary>Push notifications</summary><p>Alerts fire when a reading crosses its limit and clear only 1 °C or 3 % below it (hysteresis), so a reading hovering at the limit does not flood the phone. Alerts raised offline are kept and sent when the cloud returns. On iPhone the banner title is generated by the RainMaker cloud ("Alert received from a node"), so the alert state is also published in the Status parameter, which reads "Too Hot" or "Too Humid" in the app.</p></details>
+  <details><summary>Voice assistants</summary><p>Fan, Light and Alarm use RainMaker's standard device types, so after linking the ESP RainMaker skill in Alexa or Google Home, "turn on the fan" works. Voice commands arrive as parameter writes and go through the same control queue as the app. Tested with Google: ESP RainMaker was linked under Works with Google in the Google Home app, and commands were spoken to Gemini on the iPhone, because the microphone in the Google search app only searches the web.</p></details>
+  <details><summary>ESP Insights</summary><p>Insights shares the RainMaker MQTT connection and reports logs, warnings, reboots, free heap and Wi-Fi signal strength to the Insights dashboard. During testing the dashboard showed the node as EnviroGuard v1.0.1 with zero crashes, a power-on reboot at the power-cut test, reboot markers at the OTA update, and Wi-Fi RSSI between −10 and −60 dB, with the connect status dropping to 0 and returning to 1 at each restart.</p></details>
+  <details><summary>OTA updates</summary><p>Images are uploaded to the RainMaker dashboard and pushed to the node. Two OTA slots with bootloader rollback keep a bad image from leaving the board unusable. Tested by building version 1.0.1, adding it under Firmware Images (version and model are read from the image) and starting an OTA job; the board rebooted into "Running firmware version 1.0.1" and reconnected.</p></details>
+  <details><summary>Wi-Fi reset and automatic recovery</summary><p>SW1: short press reconnects, hold 3 s resets Wi-Fi (new QR code), hold 10 s factory resets. Wi-Fi, IP and MQTT events set bits in an event group; the connectivity task retries with back-off from 2 s to 60 s while every other task keeps running.</p></details>
+  <h3>Key code</h3>
+  <div class="code"><button data-copy>Copy</button><pre><code>/* RainMaker write callback: never touches hardware, only queues a command */
+control_cmd_t cmd = { .value = val.val.b, .source = source_of(ctx) };
+if (device == s_fan)        cmd.type = CMD_FAN_SET;
+else if (device == s_light) cmd.type = CMD_LIGHT_SET;
+else if (device == s_alarm) cmd.type = CMD_ALARM_SET;
+xQueueSend(g_control_q, &amp;cmd, 0);   /* control_task does the work */</code></pre></div>
+  <div class="code"><button data-copy>Copy</button><pre><code>/* Sensor task: woken by a 2 s software timer, never a delay loop */
+ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+dht_read(&amp;sample);
+xQueueOverwrite(g_cloud_sample_q, &amp;sample);   /* latest value for the cloud */
+xQueueSend(g_alert_sample_q, &amp;sample, 0);     /* every value for alerts      */</code></pre></div>
+  <p class="note">Full source: see the GitHub repository linked on the About page.</p>
+ </div></div>
+</section>
+
+<!-- ================= OUTCOMES ================= -->
+<style>.chk td:last-child{width:120px}.chk button{min-height:36px;font-size:13px;padding:0 12px}.chk button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.shot{border:2px dashed var(--line);border-radius:12px;aspect-ratio:9/12;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:12px}
+.video{border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000;position:relative}.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vlink{margin-top:8px;font-size:15px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:.3s}</style>
+<section class="page" id="outcomes">
+ <div class="band"><div class="wrap">
+  <h2>Project outcomes</h2>
+  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/0HgtxOrCD98" title="EnviroGuard demo video" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+  <p class="vlink">Demo video (4:38, with chapters): <a href="https://youtu.be/0HgtxOrCD98">youtu.be/0HgtxOrCD98</a></p>
+  <h3>Test results</h3>
+  <p class="note">Results from testing on 8 December 2026 (firmware v1.0.1). <span id="score"></span></p><div class="bar"><i id="barf"></i></div>
+  <div class="scroll"><table class="chk stack"><thead><tr><th>Test</th><th>Procedure</th><th>Observed result</th><th>Status</th></tr></thead><tbody id="tests"></tbody></table></div>
+  <h3>Screenshots</h3>
+  <div class="shots"><div class="shot">RainMaker app dashboard</div><div class="shot">Push notification</div><div class="shot">ESP Insights dashboard</div><div class="shot">Board, OLED and wiring</div></div>
+ </div></div>
+ <div class="band alt"><div class="wrap">
+  <h2>Challenges and solutions</h2>
+  <table class="stack"><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+   <tr><td>Cloud dropped the node 0.4 s after every MQTT connect</td><td>The phone app was set to the new RainMaker Neo cloud, which uses different MQTT topics from the classic firmware; Espressif's unmodified example failed the same way</td><td>Erased the flash and provisioned through the classic RainMaker cloud</td></tr>
+   <tr><td>Reboot about 12 s after connecting ("Tmr Svc" stack fault)</td><td>RainMaker's OTA check runs in the FreeRTOS timer task, whose 2 KB stack overflowed</td><td>Timer task stack raised to 4096 bytes</td></tr>
+   <tr><td>Board vanished from USB after a test flash</td><td>The test code drove GPIO19, a USB data line on the XIAO</td><td>Recovered with the BOOT button; output moved to another pin</td></tr>
+   <tr><td>Google app microphone only ran a web search</td><td>On iPhone the Google search app does not control smart-home devices</td><td>Used Gemini with Google Home linked to ESP RainMaker</td></tr>
+   <tr><td>Notification banner shows a generic title</td><td>The RainMaker cloud sets the iOS banner text</td><td>Alert state also shown in the Status parameter in the app ("Too Hot")</td></tr>
+   <tr><td>Buzzer only clicked</td><td>Passive buzzer</td><td>Driven with a 2.7 kHz LEDC PWM tone</td></tr>
+  </tbody></table>
+  <h3>Conclusion</h3>
+  <p>EnviroGuard meets the brief with parts already on hand. Event-driven FreeRTOS tasks keep sensing, alarms and local control running while the cloud is unavailable, and the cloud features sit on top without blocking them. Next steps would be a relay for a real fan and lamp, a more accurate SHT31 sensor, and logging history charts.</p>
+ </div></div>
+</section>
+
+<!-- ================= ABOUT ================= -->
+<section class="page" id="about">
+ <div class="band"><div class="wrap">
+  <h2>About</h2>
+  <table class="stack" style="max-width:720px"><tbody>
+   <tr><th>Theme</th><td>Smart Environmental Data Logger</td></tr>
+   <tr><th>Course</th><td>EGB 4143 Real-Time Embedded Systems</td></tr>
+   <tr><th>Student</th><td>Muhammad Aqif Irfan Bin Yusaini</td></tr>
+   <tr><th>Matric no.</th><td>22007696</td></tr>
+   <tr><th>Lecturer</th><td>Dr. M Zuki B Yusoff</td></tr>
+   <tr><th>Source code</th><td><a href="https://github.com/AqifIrfan07/EnviroGuard">github.com/AqifIrfan07/EnviroGuard</a></td></tr>
+   <tr><th>Demo video</th><td><a href="https://youtu.be/0HgtxOrCD98">youtu.be/0HgtxOrCD98</a></td></tr>
+   <tr><th>Project report</th><td><a href="https://aqifirfan07.github.io/EnviroGuard/">aqifirfan07.github.io/EnviroGuard</a></td></tr>
+  </tbody></table>
+  <h3>References</h3>
+  <ul>
+   <li><a href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/">ESP-IDF Programming Guide (ESP32-C3)</a></li>
+   <li><a href="https://docs.rainmaker.espressif.com/">ESP RainMaker documentation</a></li>
+   <li><a href="https://github.com/espressif/esp-rainmaker">espressif/esp-rainmaker on GitHub</a></li>
+   <li><a href="https://www.freertos.org/Documentation/00-Overview">FreeRTOS documentation</a></li>
+   <li><a href="https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/">Seeed Studio XIAO ESP32-C3 wiki</a></li>
+  </ul>
+ </div></div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- routing ---------- */
+const pages=[...document.querySelectorAll('.page')].map(p=>p.id);
+function route(){const h=location.hash.slice(1),id=pages.includes(h)?h:'home';
+ for(const p of document.querySelectorAll('.page'))p.classList.toggle('on',p.id===id);
+ for(const a of document.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+id)&&a.setAttribute('aria-current','page');
+ if(pages.includes(h))window.scrollTo(0,0);}
+addEventListener('hashchange',route);route();
+
+/* ---------- simulator ---------- */
+const S={fan:false,light:false,manual:false,muted:false,aT:false,aH:false,wifi:true,retry:2,next:0,pending:null};
+function alert(msg){if(S.wifi){$('tmsg').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),4000)}else S.pending=msg}
+function sim(){
+ const t=+$('t').value,h=+$('h').value,tl=+$('tl').value,hl=+$('hl').value;
+ $('tv').textContent=t.toFixed(1)+' °C';$('hv').textContent=h+' %';$('tlv').textContent=tl+' °C';$('hlv').textContent=hl+' %';
+ if(!S.aT&&t>=tl){S.aT=true;S.muted=false;alert('Warning! High Temperature Detected: '+t.toFixed(1)+'°C')}else if(S.aT&&t<=tl-1){S.aT=false;alert('Temperature back to normal')}
+ if(!S.aH&&h>=hl){S.aH=true;S.muted=false;alert('Warning! High Humidity Detected: '+h+'%')}else if(S.aH&&h<=hl-3){S.aH=false;alert('Humidity back to normal')}
+ const auto=S.aT||S.aH,status=S.aT?'HIGH TEMP!':S.aH?'HIGH HUMIDITY!':t>=28?'Warm':'Comfortable';
+ const net=S.wifi?'WiFi OK  Cloud OK':'WiFi lost retry '+S.retry+'s';
+ $('oled').textContent='T '+t.toFixed(1)+'°C  H '+h+'%\n'+net+'\nFan '+(S.fan?'ON ':'OFF')+'  Light '+(S.light?'ON':'OFF')+'\n'+(auto&&S.muted?'Alarm muted':status);
+ $('lg').classList.toggle('on',S.fan);$('ly').classList.toggle('on',S.light);$('lr').classList.toggle('on',S.manual||auto);
+ $('bf').setAttribute('aria-pressed',S.fan);$('bl').setAttribute('aria-pressed',S.light);$('bw').setAttribute('aria-pressed',S.wifi);$('bw').textContent=S.wifi?'Wi-Fi on':'Wi-Fi off';
+}
+for(const id of['t','h','tl','hl'])$(id).addEventListener('input',sim);
+$('bf').onclick=()=>{S.fan=!S.fan;sim()};$('bl').onclick=()=>{S.light=!S.light;sim()};
+$('bm').onclick=()=>{S.muted=true;S.manual=false;sim()};
+$('bw').onclick=()=>{S.wifi=!S.wifi;S.retry=2;if(S.wifi&&S.pending){const m=S.pending;S.pending=null;alert(m+' (sent after reconnect)')}sim()};
+setInterval(()=>{if(!S.wifi){S.retry=Math.min(S.retry*2,60);sim()}},2500);
+sim();
+
+/* ---------- wiring ---------- */
+const P=[
+ ['DHT11 data','D0',2,'10 kΩ pull-up to 3V3','#ff5a3c','L',60,'Single-wire bus read by a bit-banged driver every 2 s. The pull-up also keeps strapping pin GPIO2 high at boot.'],
+ ['Green LED (Fan)','D1',3,'330 Ω to LED to GND','#16a34a','L',100,'Stands in for a fan; a relay module could be fitted to the same pin.'],
+ ['Yellow LED (Light)','D2',4,'330 Ω to LED to GND','#ca8a04','L',140,'Stands in for a lamp.'],
+ ['Red LED (Alarm)','D3',5,'330 Ω to LED to GND','#ef4444','L',180,'Lit whenever an alarm is active, even when the sound is muted.'],
+ ['OLED SDA','D4',6,'SSD1306 128×32, 3V3','#1f7aff','R',60,'I²C data to the 0.91" OLED at address 0x3C.'],
+ ['OLED SCL','D5',7,'I²C clock','#1f7aff','R',100,'I²C clock to the OLED.'],
+ ['SW2 control','D6',21,'to GND, internal pull-up','#64748b','R',180,'Short press toggles the fan; hold 1.5 s mutes the alarm.'],
+ ['Passive buzzer','D7',20,'(+) pin, (−) to GND','#8b5cf6','R',140,'Driven by the LEDC PWM peripheral at 2.7 kHz.'],
+ ['SW1 network','D10',10,'to GND, internal pull-up','#64748b','L',260,'Short press reconnects; hold 3 s Wi-Fi reset; hold 10 s factory reset.']];
+$('sch').innerHTML='<rect x="160" y="30" width="120" height="260" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2"/><text x="196" y="218" style="font-weight:800">XIAO</text><text x="186" y="236">ESP32-C3</text>'+
+ P.map((p,i)=>{const L=p[5]==='L',y=p[6];return`<path class="w" data-i="${i}" stroke="${p[4]}" d="M${L?160:280} ${y}H${L?100:340}"/><text x="${L?166:244}" y="${y+4}">${p[1]}</text><text x="${L?8:346}" y="${y+4}">${p[0].replace(/ \(.*/,'')}</text>`}).join('');
+$('pinrows').innerHTML=P.map((p,i)=>`<tr data-i="${i}" tabindex="0"><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join('');
+function pick(i){for(const r of document.querySelectorAll('#pinrows tr'))r.classList.toggle('sel',r.dataset.i==i);for(const w of document.querySelectorAll('#sch .w'))w.classList.toggle('sel',w.dataset.i==i);
+ $('pininfo').innerHTML='<b>'+P[i][0]+'</b> · '+P[i][1]+' / GPIO'+P[i][2]+'<br>'+P[i][7]}
+for(const r of document.querySelectorAll('#pinrows tr')){r.onclick=()=>pick(r.dataset.i);r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(r.dataset.i)}}}
+pick(0);
+
+/* ---------- specs ---------- */
+const SP=[
+ ['Seeed XIAO ESP32-C3',[['CPU','32-bit RISC-V, up to 160 MHz'],['Memory','400 KB SRAM, 4 MB flash'],['Wireless','2.4 GHz Wi-Fi, Bluetooth LE 5'],['Power','5 V USB-C, 3.3 V logic'],['Role','Runs FreeRTOS, RainMaker and all tasks']]],
+ ['DHT11 sensor',[['Measures','Temperature and humidity'],['Range','0–50 °C, 20–90 % RH'],['Accuracy','±2 °C, ±5 % RH'],['Interface','Single-wire digital'],['Read period','2 s (minimum 1 s)']]],
+ ['0.91" OLED',[['Controller','SSD1306'],['Resolution','128 × 32, 4 text lines'],['Interface','I²C at 0x3C'],['Shows','Readings, network, outputs, alerts']]],
+ ['Passive buzzer',[['Drive','LEDC PWM square wave'],['Tone','2.7 kHz'],['Pattern','250 ms on / 250 ms off']]],
+ ['LEDs',[['Green','Fan output'],['Yellow','Light output'],['Red','Alarm indicator'],['Resistor','330 Ω each']]],
+ ['Push buttons',[['SW1','Wi-Fi reset / re-handshake'],['SW2','Fan toggle / alarm mute'],['Wiring','To GND, internal pull-up'],['Debounce','50 ms in software']]]];
+$('specs').innerHTML=SP.map(s=>`<div class="spec"><h3>${s[0]}</h3><dl>${s[1].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`).join('');
+
+/* ---------- tasks ---------- */
+const T=[
+ ['button_task',7,'GPIO interrupt → task notification','Debounces SW1 and SW2 and measures hold time; raises Wi-Fi reset, factory reset or mute requests.'],
+ ['alert_task',6,'Alert queue (5 items)','Compares each reading with the app limits using hysteresis, raises push notifications and sets the alarm event bits.'],
+ ['control_task',6,'Control queue (8 items)','Carries out commands from the app, voice assistants, schedules and SW2, then reports the new state back to the cloud.'],
+ ['sensor_task',5,'2 s software timer → notification','Reads the DHT11 and publishes each sample to the cloud mailbox and the alert queue.'],
+ ['connectivity_task',5,'Network event group','Reacts to Wi-Fi, IP and MQTT events; reconnects with back-off from 2 s to 60 s; handles SW1 requests.'],
+ ['cloud_task',4,'Mailbox queue (overwrite)','Sends readings to RainMaker only when online and only on a real change or every 30 s.'],
+ ['ota_task',4,'OTA event queue','Follows RainMaker OTA progress and shows it on the OLED.'],
+ ['buzzer_task',3,'Siren event bit','Plays the alarm pattern while the siren bit is set; uses no CPU otherwise.'],
+ ['display_task',2,'Notification or 1 s','The only task that writes to the OLED; reads shared state under the mutex.']];
+$('tasks').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t[0]}<small>Priority ${t[1]}</small></button>`).join('');
+function task(i){for(const b of document.querySelectorAll('#tasks button'))b.setAttribute('aria-pressed',b.dataset.i==i);$('taskinfo').innerHTML='<b>'+T[i][0]+'</b> · priority '+T[i][1]+'<br><span class="note">Woken by: '+T[i][2]+'</span><br>'+T[i][3]}
+for(const b of document.querySelectorAll('#tasks button'))b.onclick=()=>task(b.dataset.i);task(3);
+
+/* ---------- copy ---------- */
+for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied'}catch(e){b.textContent='Select to copy'}setTimeout(()=>b.textContent='Copy',1500)};
+
+/* ---------- tests ---------- */
+const X=[
+ ['Sensor reading','Watch the OLED, log and app','DHT11 read every 2 s (about 23.6 °C, 51 %); values shown on the OLED and in the app',1],
+ ['App control','Toggle Fan, Light and Alarm in ESP RainMaker Home','Green and yellow LEDs follow; Alarm lights the red LED and sounds the buzzer; state syncs back to the app',1],
+ ['Push notification','Lower High Temp Limit to 20 °C (below room temperature)','iPhone banner "Alert received from a node"; app Status changes to "Too Hot"; red LED, buzzer and OLED "HIGH TEMP"',1],
+ ['ESP Insights','Open the Insights dashboard','Node "EnviroGuard v1.0.1" listed; reboot events with reasons; Wi-Fi RSSI −10 to −60 dB; 0 crashes',1],
+ ['Voice control','Link ESP RainMaker in Google Home, then ask Gemini "turn on the fan"','Google Assistant switched the fan (green LED) and light on and off; app updated',1],
+ ['OTA','Build v1.0.1, upload to the RainMaker dashboard, start an OTA job','Board downloaded the image, rebooted and logged "Running firmware version 1.0.1"',1],
+ ['Power-cut recovery','Unplug and replug the USB','Board rebooted, rejoined the hotspot and cloud with no QR code; Insights logged a power-on reboot',1],
+ ['Wi-Fi reset','Hold SW1 for 3 s','Provisioning QR code returns (to be recorded)',0]];
+let done={};X.forEach((x,i)=>{if(x[3])done[i]=true});try{const v=localStorage.getItem('eg-tests2');if(v)done=JSON.parse(v)}catch(e){}
+function tests(){$('tests').innerHTML=X.map((x,i)=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td><button data-i="${i}" aria-pressed="${!!done[i]}">${done[i]?'Passed':'Mark pass'}</button></td></tr>`).join('');
+ const n=X.filter((x,i)=>done[i]).length;$('score').textContent=n+' of '+X.length+' passed.';$('barf').style.width=(n/X.length*100)+'%';
+ for(const b of document.querySelectorAll('#tests button'))b.onclick=()=>{done[b.dataset.i]=!done[b.dataset.i];try{localStorage.setItem('eg-tests2',JSON.stringify(done))}catch(e){}tests()}}
+tests();
+}
+</script>
+</body>
+</html>
